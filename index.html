@@ -1,0 +1,1890 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Strange Language: Personas Made to Measure</title>
+<meta property="og:type" content="website">
+<meta property="og:title" content="Strange Language: Personas Made to Measure">
+<meta property="og:url" content="https://strangelanguage.github.io/">
+<meta property="og:image" content="https://strangelanguage.github.io/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Arimo:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css">
+<style>
+:root{
+  /* 하늘색 색지 한 장 위에 직조 라벨이 놓여 있다. 글은 라벨 밑에서 나오는 흰 종이 쪽지에. 그림자·기울기 없이 그레인만.
+     --bg 바탕 색지 · --fg 바탕 위 글자 · --fg-soft 바탕 위 흐린 글자 · --edge 바탕 위 가는 줄. 아래 넷은 흰 종이 안에서만 쓴다 */
+  --bg:#A5BFDB; --fg:#1D1F24; --fg-soft:rgba(29,31,36,.76); --edge:rgba(29,31,36,.3);
+  --sheet:#FCFCFA; --ink:#1D1F24; --soft:#6C6F6B; --rule:#D2D4CF; --press:#EEEFEB;
+  --text:Arimo,"Helvetica Neue",Helvetica,Arial,"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;
+  --grain:none;
+  color-scheme:light;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background-color:var(--bg);color:var(--fg);font:400 13px/1.5 var(--text)}
+body,.slip,.ph{background-image:var(--grain);background-size:180px 180px;background-blend-mode:multiply}
+button{margin:0;padding:0;border:0;background:none;font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:2px solid var(--fg);outline-offset:3px}
+[hidden]{display:none!important}
+@keyframes tick{from{opacity:0;transform:translateY(2px)}to{opacity:1;transform:none}}
+.tick{animation:tick .2s ease-out backwards}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+/* 라벨 화면: 종이 위에 라벨을 늘어놓는다. 라벨은 제 크기대로(넓이가 서로 비슷하게) 놓고, 줄을 억지로 채우지 않는다 */
+.page{max-width:520px;margin:0 auto;padding:18px 16px 44px}
+/* 맨 위: 글자 제목 대신 제작자 라벨 한 장(블룸 제작자 페이지에 걸리는 그 라벨). 그 밑에 제작자가 쓴 안내 글을 상자 없이 바탕 위에 흰 글씨로 둔다.
+   글은 문장마다 끊지 않고 문단째 흘려 쓴다(가운데 맞춤, 낱말 단위로 접힘). 작고 가는 글씨 그대로 둔다 */
+.head{display:flex;flex-direction:column;align-items:center;gap:18px;margin:10px 0 30px}
+.mast{display:block;width:calc(var(--w)*1%)}
+.mast img{display:block;width:100%;height:auto}
+.note{width:100%;padding:0 2px;color:#fff;font-size:12px;font-weight:400;line-height:1.7;text-align:center;word-break:keep-all;overflow-wrap:anywhere;text-wrap:balance}
+.note div+div{margin-top:.75em}
+.wall{position:relative;display:flex;flex-direction:column;gap:20px}
+.wrow{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:20px 4%}
+.lb{display:block;position:relative;flex:0 0 auto;width:calc(var(--w)*1%)}
+.lb:active{opacity:.8}
+.lb.on{z-index:3}
+.lb img{display:block;width:100%;height:auto}
+.ph{display:grid;place-items:center;aspect-ratio:var(--r);padding:2px 6px;border:1px solid var(--edge);background-color:var(--bg);color:var(--fg-soft);font-size:11px;line-height:1.2;text-align:center;overflow:hidden}
+
+/* 페르소나 쪽지: 누른 라벨 밑에서 흰 종이 한 장이 나와 다른 라벨들을 덮는다. 라벨은 종이 윗변에 걸쳐 그대로 있다.
+   단추나 표 없이 글만. 라벨을 다시 누르면 전부, 줄을 누르면 그 줄만 바뀐다 */
+.slip{position:absolute;left:0;right:0;z-index:2;padding:30px 16px 13px;background-color:var(--sheet);color:var(--ink)}
+.who{margin:0 0 9px;color:var(--soft);font-size:11.5px}
+.rows{display:grid;grid-template-columns:1fr 1fr;column-gap:16px}
+.f{display:grid;grid-column:1/-1;grid-template-columns:42px minmax(0,1fr);align-items:baseline;gap:8px;padding:4px 0;text-align:left}
+.f.half{grid-column:auto}
+.f:active{opacity:.55}
+.f:focus-visible{outline-color:var(--ink)}
+.f .k{color:var(--soft);font-size:11.5px}
+.f .v{line-height:1.45;word-break:keep-all;overflow-wrap:break-word}
+.foot{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 12px;margin-top:11px;color:var(--soft);font-size:11.5px}
+.acts{flex:0 0 auto;display:flex;gap:14px;margin-left:auto}
+.copy{padding:4px 0;color:var(--ink);font-size:12.5px;text-decoration:underline;text-underline-offset:3px}
+.copy:active{opacity:.55}
+.copy:focus-visible{outline-color:var(--ink)}
+.manual{flex:0 0 100%;margin-top:4px}
+.manual p{margin:0 0 6px}
+.manual textarea{display:block;width:100%;padding:8px;border:1px solid var(--rule);border-radius:0;background-color:transparent;color:var(--ink);font:400 12px/1.5 var(--text);resize:vertical}
+</style>
+<main>
+  <div class="page">
+    <div class="head">
+      <div class="mast" id="mast"></div>
+      <div class="note">
+        <div>페르소나 짜기는 귀찮은데 찍먹은 해 보고 싶을 때나 초안이 필요할 때 ㅎㅎ 간단히 사용하실 수 있는 페소 뽑기🪆 입니다. DB는 생각날 때마다 조금씩 업데이트 해볼게요. (+범용도 곧...) 플레이해 주셔서 항상 감사합니다! 🤍</div>
+        <div>🏷️ 사용 방법: 라벨을 누르면 페르소나가 출력되고, 줄을 누르면 그 줄만 바뀝니다. 라벨을 한 번 더 누르면 전체 새로 출력됩니다. 오른쪽 하단에 복사 버튼을 누르면 클립보드에 복사됩니다.</div>
+      </div>
+    </div>
+    <div class="wall" id="wall"></div>
+  </div>
+</main>
+<div class="slip" id="slip" hidden role="region" aria-live="polite" aria-label="뽑힌 페르소나">
+  <p class="who" id="who"></p>
+  <div class="rows" id="rows"></div>
+  <div class="foot" id="foot">
+    <span id="hint">줄을 누르면 그 줄만 바뀌어요.</span>
+    <span class="acts"><button type="button" class="copy" id="close">닫기</button><button type="button" class="copy" id="copy">복사</button></span>
+  </div>
+</div>
+
+<script type="text/plain" id="db">
+[캐릭터]
+Desmond Cheung | 데스먼드 청 | Hong Kong, 1997 | desmond | 4.3
+-
+Kang Eunkyeom | 강은겸 | 사보아빌라 | eunkyeom | 3.2
+-
+Ethan Napier | 에단 네이피어 | Palo Alto | ethan | 2.8
+-
+Theo Calder | 테오 칼더 | London Fields | theo | 4.1 | 1.08
+-
+Hugo Kasdan | 휴고 캐스던 | Chicago | hugo | 3.3
+Cha Yunhyun | 차윤현 | 홍대 | yunhyun | 1.5
+-
+Colin Lennox | 콜린 레녹스 | Yale | colin | 5.2
+-
+Dorian Doyle Ryu | 도일 | 여의도 | doil | 4.9
+-
+Ellis Hale | 엘리스 헤일 | The Cherry Pit | ellis | 4.1 | 0.94
+-
+Kael Fennick | 카엘 페닉 | The Blackfish | kael | 1.5
+Jax Colter | 잭스 콜터 | The Blackfish | jax | 2.8
+-
+Conrad Whitmore | 콘래드 휘트모어 | Manhattan | conrad | 5
+-
+Seol Jiho | 설지호 | 서촌 | jiho | 3.8
+-
+Seo Euijin | 서의진 | 여의도 | euijin | 4.5
+
+[이름]
+유채원
+윤지안
+서예진
+이주하
+임채은
+한서진
+민지유
+연초아
+하은채
+주채린
+차지효
+진은조
+유재희
+윤진서
+이초은
+서민주
+임예지
+한지우
+채주은
+노해진
+문소정
+안채아
+신지수
+남주연
+
+[영어 이름]
+Hazel
+Iris
+Daisy
+Lily
+Rosie
+Olivia
+Florence
+Daphne
+Ianthe
+Violet
+Ivy
+Willow
+Juniper
+Laurel
+Flora
+Posy
+Marigold
+Clover
+Linnea
+Rowan
+Sage
+Fern
+Bryony
+Jasmine
+Dahlia
+Camellia
+Primrose
+Poppy
+Heather
+Chloe
+
+[성별]
+여자
+남자
+
+[나이]
+22
+23
+24
+25
+26
+27
+28
+29
+30
+
+[국적]
+한국
+
+[이름 :미국]
+Hazel Whitlock
+Daisy Calloway
+Iris Bellamy
+Lily Ashford
+Violet Marlowe
+Willow Hartley
+Juniper Lane
+Laurel Winslow
+Poppy Sinclair
+Clover Ellison
+Olivia Fairchild
+Jasmine Okafor
+Marigold Reyes
+Linnea Park
+
+[이름 :영국]
+Florence Ashby
+Primrose Wyndham
+Bryony Carew
+Heather Lindsay
+Ianthe Fairfax
+Posy Aldridge
+Flora Penhallow
+Daphne Thorne
+Fern Abbott
+Rosie Okonkwo
+Violet Pemberton
+Ivy Kapoor
+
+[이름 :홍콩]
+Vivian Lim
+Lily Kwan
+Iris Tam
+Daisy Fong
+Rosalind Yip
+Camellia Ho
+
+[직업]
+대학교 3학년 @21-23
+대학원 석사과정 @24-27
+취업 준비생 @23-26
+입사 2년 차 회사원 @25-29
+카페 사장 @26-31
+카페 아르바이트생 @21-24
+간호사 @24-29
+초등학교 교사 @25-30
+유치원 교사 @24-28
+플로리스트 @24-30
+파티시에 @24-29
+헤어 디자이너 @24-30
+웹툰 작가 @24-30
+프리랜서 일러스트레이터 @24-30
+쇼핑몰 모델 @21-26
+배우 지망생 @21-26
+인플루언서 @22-28
+변호사 @28-32
+레지던트 의사 @28-32
+기자 @26-31
+승무원 @24-29
+통번역가 @26-31
+큐레이터 @26-31
+바텐더 @24-30
+사진작가 @25-31
+필라테스 강사 @25-31
+약사 @25-31
+수의사 @26-32
+대학원 박사과정 @26-31
+작곡가 겸 프로듀서 @23-30
+출판사 편집자 @25-31
+타투이스트 @23-30
+
+[능력]
+[파장]
+[사연]
+[구한 이유 | 이유]
+[가이딩]
+
+[인상]
+고양이상. 눈꼬리가 살짝 올라가 첫인상이 차가움
+강아지상. 눈매가 처져 웃으면 순해 보임
+토끼상. 동그란 얼굴에 앞니가 살짝 보임
+여우상. 웃을 때 눈이 가늘게 휘어짐
+사슴상. 눈이 크고 목선이 김
+다람쥐상. 볼이 통통하고 표정이 다 드러남
+차갑고 도도한 인상. 말 걸기 어렵다는 소리를 들음
+순하고 말간 인상. 길을 자주 물어봄 당함
+화려한 이목구비. 가만히 있어도 눈에 띔
+수수한 얼굴인데 웃으면 분위기가 확 바뀜
+무표정이 기본값. 화났냐는 말을 자주 들음
+속눈썹이 길고 눈이 늘 촉촉함
+볼에 보조개가 하나
+눈 밑에 작은 점이 하나
+햄스터상. 말할 때마다 볼이 귀엽게 움직임
+뱀상. 나른하게 풀린 눈매가 묘하게 퇴폐적임
+병약하고 처연한 인상. 사연 있어 보인다는 말을 자주 들음
+가만히 있어도 입꼬리가 올라간 웃는 상
+나이보다 어려 보이는 동안. 어딜 가나 막내로 오해받음
+단정하고 기품 있는 인상. 귀티가 남
+눈매가 깊고 서늘한 {냉미녀/냉미남}. 웃지 않으면 위압감이 있음
+잠이 덜 깬 듯 나른하고 몽환적인 분위기
+입술 아래에 시선을 끄는 작은 점이 하나
+맑고 깨끗한 첫사랑 상. 꾸미지 않아도 청순한 분위기
+
+[눈동자 색 | 눈]
+짙은 갈색
+밝은 갈색, 햇빛 아래선 호박색
+헤이즐
+초록색
+올리브빛 도는 녹갈색
+회색빛 도는 파란색
+짙은 파란색
+회색
+
+[눈동자 색 :한국 :홍콩]
+짙은 갈색
+검은색에 가까운 고동색
+밝은 갈색, 햇빛 아래선 호박색
+새까만 검은색
+붉은 기가 도는 갈색
+
+[머리색]
+금발
+꿀빛 금발
+백금발
+적갈색
+구릿빛 붉은 머리
+밝은 갈색
+짙은 갈색
+흑발
+
+[머리색 :한국 :홍콩]
+흑발
+새까만 흑발
+흑갈색
+다크 브라운
+자연광에서만 붉은 기가 도는 갈색
+애쉬 브라운으로 염색
+밀크티 브라운으로 염색
+탈색한 금발
+
+[헤어스타일 | 헤어]
+긴 생머리, 끝만 안으로 말림
+허리까지 오는 굵은 웨이브
+앞머리 있는 긴 웨이브
+어깨에 닿는 중단발, 끝은 C컬
+턱선에 맞춘 단발, 앞머리 없음
+쇄골에 닿는 단발, 한쪽만 귀 뒤로 넘김
+높게 묶은 포니테일
+시스루 뱅에 낮게 묶은 포니테일
+집게핀으로 대충 올린 머리
+리본으로 반만 묶은 긴 머리
+귀가 다 보이는 숏컷
+풀리다 만 히피펌 중단발
+바람 불면 얼굴을 다 가리는 레이어드 컷
+잔머리를 일부러 남긴 로우 번
+양쪽으로 느슨하게 땋은 머리
+얼굴선을 따라 흐르는 히메컷에 긴 생머리
+동그랗게 말아 올린 똥머리, 목덜미에 잔머리
+굵은 롤로 말아 넘긴 앞머리에 긴 웨이브
+어깨 아래로 내려오는 가벼운 허쉬컷
+정수리 가까이 묶은 반묶음에 굵은 컬
+눈썹 위로 짧게 자른 처피뱅에 똑단발
+한쪽으로 몰아 느슨하게 땋아 내린 긴 머리
+펜 하나로 대충 틀어 올린 긴 머리
+볼을 감싸는 보브컷, 끝이 동그랗게 말림
+젖은 듯 결을 살린 웨트 헤어 중단발
+
+[피부색 | 피부]
+밝은 아이보리
+주근깨가 옅게 흩어진 흰 피부
+볼이 쉽게 빨개지는 창백한 피부
+복숭아빛 도는 밝은 피부
+햇볕에 그을린 구릿빛
+올리브 톤
+따뜻한 갈색
+짙은 갈색
+
+[피부색 :한국 :홍콩]
+밝은 아이보리
+차가운 기가 도는 흰 피부
+볼이 쉽게 빨개지는 흰 피부
+복숭아빛 도는 밝은 피부
+꿀빛 도는 웜톤
+햇볕에 살짝 그을린 건강한 피부
+
+[키]
+155~172
+
+[몸무게]
+BMI 18.5~21.5
+
+[옷]
+오버핏 후드티에 트레이닝 팬츠, 운동화
+흰 티에 청바지, 그 위에 체크 셔츠
+크롭 니트에 와이드 데님
+무릎 위로 오는 원피스에 카디건
+셔츠에 슬랙스, 굽 낮은 로퍼
+케이블 니트에 플리츠 스커트
+니트 조끼에 셔츠, 타이는 느슨하게
+올블랙. 가죽 재킷에 워커
+맨투맨에 테니스 스커트, 볼캡
+롱 코트에 목도리
+트위드 재킷에 미니스커트
+블라우스에 H라인 스커트, 구두
+트렌치코트에 흰 티와 청바지
+터틀넥에 와이드 슬랙스, 귀걸이는 한쪽만
+꽃무늬 롱 원피스에 스니커즈
+레깅스 위에 바람막이, 늘 운동 가는 차림
+오버핏 블레이저에 청바지, 로퍼
+빈티지 숍에서 건진 스웨이드 재킷
+후드티 위에 울 코트, 헤드폰은 늘 목에
+아빠 옷장에서 가져온 옥스퍼드 셔츠, 소매는 두 번 접음
+가죽 재킷 안에 새틴 슬립 드레스
+늘 무채색, 가방 손잡이에 실크 스카프
+한쪽 어깨가 살짝 드러나는 오프숄더 니트에 청바지
+헐렁한 셔츠 원피스에 롱부츠
+크롭 후드집업에 조거 팬츠, 캔버스 백
+레이스 달린 아이보리 블라우스에 롱스커트
+몸에 붙는 골지 티셔츠에 카고 팬츠
+단정한 검은 정장 셋업, 얇은 손목시계
+포근한 앙고라 카디건에 코듀로이 바지
+데님 재킷 안에 흰색 미니 원피스, 스니커즈
+멜빵바지에 줄무늬 티셔츠, 낡은 컨버스
+캐시미어 코트 안에 실크 블라우스, 진주 귀걸이
+
+[향]
+복숭아 향 바디미스트
+갓 빤 이불 같은 섬유유연제 냄새
+은은한 비누 향
+달콤한 바닐라 향
+라벤더 핸드크림
+상큼한 자몽 향
+베이비파우더 향
+프리지아 향수
+은방울꽃 향
+오렌지 꽃과 꿀
+레몬 사탕 냄새
+포근한 코튼 향
+딸기 우유 같은 단내
+민트와 비누
+화이트 머스크. 가까이 와야 맡을 수 있음
+배와 프리지아, 세탁한 셔츠 냄새
+유자와 히노키, 목욕 직후 같은 향
+향수 없이 베이비 로션과 핸드크림
+샤넬 넘버 5. 엄마 화장대에서 시작된 취향
+딥티크 도 손. 흰 꽃 향
+조 말론 블랙베리 앤 베이
+청사과와 샴푸 향. 스쳐 지나갈 때마다 산뜻함
+밤에 피는 재스민과 살결 냄새
+구운 마시멜로와 캐러멜 같은 달콤한 향
+봄비 내린 뒤의 풀잎과 수선화 향
+잘 익은 살구와 아몬드 로션 냄새
+베르가못과 네롤리, 햇볕에 말린 수건 냄새
+은은한 모란과 작약 꽃향기
+코코넛과 바닐라가 섞인 달달한 바디로션
+라일락 꽃다발을 안고 온 듯한 생화 향
+제비꽃과 아이리스, 보송한 파우더 향
+
+[차]
+차 없음. 대중교통으로 다님
+차 없음. 대중교통으로 다님
+차 없음. 자전거로 다님
+면허는 있지만 운전은 서툶
+면허 없음. 조수석 전문
+부모님 차를 가끔 빌려 탐
+중고로 산 낡은 소형차
+미니 쿠퍼
+민트색 피아트 500
+흰색 테슬라 모델 3
+크림색 베스파 스쿠터
+폭스바겐 골프
+아빠에게 물려받은 낡은 볼보 왜건
+지프 랭글러, 지붕은 거의 열려 있음
+빨간 컨버터블
+기사가 모는 검은 세단
+차 없음. 웬만한 거리는 걸어 다님
+차 없음. 택시와 호출 앱 단골
+면허 시험만 세 번째 떨어지는 중
+검은색 포르쉐 카이엔
+은색 아우디 A4, 뒷좌석에 늘 담요가 있음
+하늘색 올드카, 잔고장이 잦은데 못 버림
+흰색 벤츠 C클래스
+무광 블랙 바이크, 헬멧은 늘 손에 들고 다님
+검은색 레인지로버, 세차를 거의 안 함
+노란색 폭스바겐 비틀
+
+[성격]
+아방하고 해맑은 햇살캐. 눈치가 없어 플러팅을 못 알아챔
+4차원. 대화가 자꾸 엉뚱한 데로 감
+무덤덤함. 웬만한 일엔 표정이 안 바뀜
+철벽. 호의를 받으면 의심부터 함
+소심하고 낯을 가림. 친해지면 말이 많아짐
+당돌함. 할 말은 눈 똑바로 보고 다 함
+까칠해 보이지만 정이 많음
+도도하고 자존심이 셈. 먼저 연락하는 법이 없음
+순하고 거절을 못 함
+능글맞음. 놀리는 걸 좋아하고 잘 받아침
+덜렁이. 물건을 자주 잃어버리고 자주 넘어짐
+겁이 많고 눈물이 많음
+다정하고 잘 챙김. 대신 자기 얘기는 안 함
+장난기가 많고 승부욕이 셈
+무심한 척하지만 속으로는 다 신경 씀
+애교가 많고 스킨십이 자연스러움
+차분하고 어른스러움. 화를 잘 안 냄
+인기가 많고 사람을 잘 다룸
+솔직해서 돌려 말할 줄 모름
+눈치가 빠른데 일부러 모른 척함
+말수는 적은데 한마디가 정확함
+지는 걸 못 참는데 티는 안 냄
+호기심이 많아 질문이 꼬리를 묾
+말이 빠르고 행동이 먼저 나감
+계획형. 일정이 틀어지는 걸 못 견딤
+즉흥적이고 충동적임. 일단 저지르고 봄
+웃음이 헤픔. 별것 아닌 일에도 잘 웃음
+외로움을 많이 타지만 티 내지 않음
+나른하고 만사 귀찮아함. 최소한의 에너지로만 움직임
+칭찬에 약함. 한마디만 해 줘도 금방 귀가 빨개지고 순해짐
+좋아하는 사람 한정 대형견. 멀리서부터 반가운 티가 다 남
+겉으론 생글생글 웃는데 속마음은 절대 안 보여 줌
+은근한 집착과 소유욕. 내 사람한테만 다정함
+세상 물정 모르고 남의 말을 너무 잘 믿음
+자존감이 낮아 호의를 받아도 자꾸 자기를 낮춤
+마이웨이. 남이 뭐라 하든 신경 안 쓰고 자기 할 일만 함
+의리가 넘치고 약자에게 약함. 불의를 보면 못 참음
+어리광이 몸에 밴 막내 {딸/아들} 기질. 미워할 수 없는 애교가 있음
+
+[버릇]
+긴장하면 입술을 깨묾
+민망하면 귓불을 만짐
+거짓말하면 귀가 빨개짐
+웃을 때 손으로 입을 가림
+{머리카락을 손가락에 감음/뒷머리를 헝클어뜨림}
+대답하기 전에 고개를 살짝 기울임
+졸리면 말이 느려지고 눈을 비빔
+술이 들어가면 애교가 늘어남
+당황하면 말이 빨라짐
+화나면 오히려 말이 없어짐
+손이 차서 남의 주머니를 빌림
+잘 때 뭔가를 끌어안아야 잠
+추위를 많이 타서 늘 겉옷을 챙김
+길을 잘 잃음. 지도를 봐도 반대로 감
+단것을 입에 달고 삶
+혼잣말을 자주 함
+메모는 꼭 종이에 함
+좋아하는 노래는 한 곡만 백 번 들음
+사진 찍히는 걸 싫어해 얼굴을 가림
+긴장하면 반지를 돌림
+생각할 때 펜을 딸깍거림
+커피가 식을 때까지 잊고 있음
+걸을 때 보도블록 금을 안 밟음
+기분이 좋으면 콧노래가 나옴
+집중하면 자신도 모르게 미간을 살짝 찌푸림
+불안하거나 심심하면 자기 손가락 마디를 만지작거림
+눈이 마주치면 피하지 않고 빤히 바라봄
+부끄러우면 일부러 딴청을 피우며 시선을 돌림
+말할 때 손짓이 많고 리액션이 큼
+마음에 드는 사람 옆에 있으면 은근슬쩍 옷소매를 잡음
+놀라면 딸꾹질이 나오거나 숨을 크게 들이마심
+가방에 늘 사탕이나 반창고 같은 걸 챙겨 다님
+피곤하면 아무 데나 이마를 기대고 잠듦
+생각이 많아지면 창밖이나 허공을 멍하니 응시함
+
+[좋아하는 것 | 좋아함]
+딸기 케이크 같은 달달한 디저트
+초콜릿과 젤리
+고양이. 길에서 보면 그냥 못 지나감
+강아지. 산책하는 개만 봐도 웃음
+비 오는 날 창가 자리
+겨울과 첫눈
+바다. 계절 상관없이
+밤 산책
+늦잠과 낮잠
+로맨스 영화. 결말을 알아도 또 봄
+꽃. 방에 늘 한 송이는 있음
+음악 들으며 걷기
+필름 카메라로 사진 찍기
+서점 구경과 책 냄새
+요리. 남 먹이는 걸 좋아함
+게임. 한번 잡으면 밤을 새움
+칭찬받는 것
+따뜻한 차 한 잔과 담요
+레몬 타르트
+바닐라 밀크셰이크에 감자튀김 찍어 먹기
+블루베리 팬케이크
+별 보기. 별자리 이름은 하나도 모름
+폭신한 인형과 쿠션 모으기
+갓 구운 빵과 버터 냄새
+입욕제를 풀고 하는 반신욕
+수족관에서 물고기 구경하기
+미술관과 박물관 산책
+한겨울에 먹는 아이스크림
+햇살 드는 창가에서 멍때리기
+만화책과 판타지 소설
+반짝이는 소품과 오르골
+기차 여행과 창밖 풍경
+
+[싫어하는 것 | 싫어함]
+벌레, 특히 날아다니는 것
+담배 냄새
+큰 소리와 고함
+천둥과 번개
+귀신 이야기
+오이
+당근
+더운 여름
+아침에 일찍 일어나는 것
+거짓말
+무시당하는 것
+약속 시간에 늦는 사람
+사람 많은 곳
+혼자 있는 밤
+잔소리
+지는 것
+어린애 취급
+기다리는 것
+쓴 약과 주사
+높은 곳
+비밀을 캐묻는 사람
+생선 가시 발라 먹는 것
+손에 끈적거리는 게 묻는 것
+결말을 미리 듣는 스포일러
+예고 없이 걸려 오는 전화
+선을 넘는 무례한 농담
+남의 사생활을 멋대로 떠드는 사람
+강요와 답이 정해진 질문
+정전기가 튀는 것
+눅눅해진 시리얼과 과자
+
+[이름 #남자]
+이도윤
+김서준
+박하준
+최민재
+정우진
+한지후
+강현우
+송시우
+임선우
+오승현
+문이안
+배준영
+유건우
+권태윤
+조하람
+양준서
+홍지환
+백승우
+남도현
+안시윤
+신유찬
+채승민
+고은찬
+장한결
+
+[영어 이름 #남자]
+Ash
+Rowan
+Reed
+Heath
+Linden
+Oliver
+Basil
+Florian
+Forrest
+Sage
+Alder
+Aspen
+Cedar
+Laurence
+Sorrel
+Briar
+Leif
+Perry
+Bay
+Oakley
+Ren
+Jasper
+Garland
+Hawthorne
+Valerian
+Yarrow
+Thorne
+Huck
+
+[이름 :미국 #남자]
+Ash Holloway
+Rowan Bishop
+Reed Callahan
+Heath Mercer
+Linden Brooks
+Oliver Prescott
+Forrest Delaney
+Sage Whitfield
+Alder Graham
+Cedar Monroe
+Jasper Okoye
+Laurence Castillo
+Perry Nakamura
+Oakley Kim
+
+[이름 :영국 #남자]
+Basil Ashworth
+Florian Wyatt
+Briar Kendall
+Leif Sutherland
+Sorrel Fairbanks
+Bay Aldous
+Hawthorne Pryce
+Garland Whitby
+Valerian Locke
+Rowan Okonjo
+Heath Sharma
+Aspen Gallagher
+
+[헤어스타일 #남자]
+이마를 덮게 내린 머리
+가르마를 탄 자연스러운 펌
+옆을 짧게 친 투블럭
+손으로 쓸어 넘긴 머리
+눈을 살짝 가리는 긴 앞머리
+목덜미를 덮는 울프컷
+제멋대로 뻗는 곱슬머리
+짧게 깎은 크루컷
+뒤로 반만 묶은 긴 머리
+젖은 듯 빗어 넘긴 머리
+부스스한 히피펌
+단정하게 자른 짧은 머리
+자다 일어난 듯 뒤가 눌린 머리
+이마가 시원하게 드러나는 가일컷
+볼륨을 살린 쉼표 머리
+구레나룻과 뒷머리를 깔끔하게 정리한 리프컷
+왁스 없이 자연스럽게 흘러내리는 시스루 댄디컷
+어깨에 닿을 듯한 장발을 낮게 하나로 묶은 머리
+앞머리만 살짝 갈라 이마가 좁게 보이는 애즈펌
+귀 뒤로 깔끔하게 넘기는 단발 기장의 생머리
+굵은 컬이 자연스럽게 진 쉐도우펌
+눈썹 아래로 푹 내려오는 무거운 풀뱅
+옆머리는 누르고 윗머리만 가볍게 살린 스왓컷
+
+[옷 #남자]
+오버핏 후드티에 트레이닝 팬츠, 운동화
+흰 티에 청바지, 그 위에 체크 셔츠
+맨투맨에 와이드 슬랙스
+셔츠에 니트 조끼, 타이는 느슨하게
+옥스퍼드 셔츠에 치노 팬츠, 로퍼
+올블랙. 가죽 재킷에 워커
+니트에 롱 코트, 목도리
+트렌치코트에 터틀넥
+야구 점퍼에 볼캡
+헐렁한 카디건에 안경
+정장 차림, 넥타이는 주머니에
+데님 재킷에 흰 티
+후드티 위에 울 코트, 헤드폰은 늘 목에
+트레이닝복에 슬리퍼, 늘 운동 가는 차림
+린넨 셔츠, 소매는 두 번 접음
+블레이저에 청바지, 스니커즈
+빈티지 숍에서 건진 스웨이드 재킷
+늘 무채색, 손목에 얇은 시계
+반집업 니트에 와이드 데님, 깔끔한 흰 스니커즈
+검은 셔츠 단추를 두 개쯤 풀고 슬랙스, 은목걸이
+몸에 붙는 반팔 티셔츠에 카고 바지, 묵직한 부츠
+쓰리피스 정장에 코트, 구두까지 빈틈없는 차림
+넉넉한 항공 점퍼에 조거 팬츠, 크로스백
+케이블 니트에 코듀로이 팬츠
+워크 재킷에 물 빠진 청바지, 벨트 고리에 열쇠고리
+후드집업 위에 패딩 조끼
+스트라이프 셔츠를 바지 밖으로 빼 입고 로퍼
+더플코트에 머플러, 가죽 백팩
+
+[향 #남자]
+은은한 비누 향
+갓 빤 이불 같은 섬유유연제 냄새
+포근한 코튼 향
+상큼한 자몽 향
+레몬과 민트
+화이트 머스크. 가까이 와야 맡을 수 있음
+유자와 히노키, 목욕 직후 같은 향
+향수 없이 로션과 핸드크림
+달콤한 바닐라 향
+복숭아 향
+베이비파우더 향
+바다 소금과 세이지
+오렌지 껍질과 생강
+비 온 뒤 젖은 흙냄새
+시원한 박하와 유칼립투스 향
+막 샤워하고 나온 듯한 쿨링 바디워시 냄새
+라임과 바질, 산뜻한 풀내음
+은은한 라벤더와 캐모마일 허브 향
+풋사과와 탄산수처럼 청량한 향
+차가운 새벽 공기와 눈 내린 날의 냄새
+베르가못과 네롤리, 빳빳하게 다린 셔츠 냄새
+달지 않은 다크 초콜릿과 에스프레소 잔향
+주니퍼 베리와 시원한 바람 냄새
+아몬드와 통카빈의 포근하고 고소한 잔향
+
+[키 #남자]
+168~186
+
+[몸무게 #남자]
+BMI 20~23.5
+
+[성별 @데스먼드 @콘래드]
+여자
+
+[국적 @에단 @콜린 @휴고 @콘래드 @엘리스]
+한국
+한국
+미국
+미국
+
+[국적 @테오]
+한국
+한국
+영국
+영국
+
+[영어 이름 @지호 @은겸 @윤현 @의진 @도일]
+
+[차 @지호 @은겸 @윤현 @의진 @도일]
+차 없음. 지하철과 버스로 다님
+차 없음. 지하철과 버스로 다님
+차 없음. 따릉이를 자주 탐
+면허는 있지만 장롱면허
+면허 없음. 조수석 전문
+부모님 차를 가끔 빌려 탐
+첫 차로 산 흰색 아반떼
+기아 레이, 평행 주차는 동네 최고
+현대 캐스퍼
+미니 쿠퍼
+흰색 테슬라 모델 3
+크림색 베스파 스쿠터
+아빠에게 물려받은 낡은 SUV
+기사가 모는 검은 세단
+차 없음. 웬만한 거리는 걸어 다님
+면허 시험만 세 번째 떨어지는 중
+하늘색 올드카, 잔고장이 잦은데 못 버림
+무광 블랙 바이크, 헬멧은 늘 손에 들고 다님
+차 없음. 호출 택시 단골
+검은색 제네시스 G80
+파란색 현대 코나
+검은색 기아 K5
+
+[좋아하는 것 @지호 @은겸 @윤현 @의진 @도일]
+딸기 케이크 같은 달달한 디저트
+초콜릿과 젤리
+고양이. 길에서 보면 그냥 못 지나감
+강아지. 산책하는 개만 봐도 웃음
+비 오는 날 창가 자리
+겨울과 첫눈
+바다. 계절 상관없이
+밤 산책
+늦잠과 낮잠
+로맨스 영화. 결말을 알아도 또 봄
+꽃. 방에 늘 한 송이는 있음
+음악 들으며 걷기
+필름 카메라로 사진 찍기
+서점 구경과 책 냄새
+요리. 남 먹이는 걸 좋아함
+게임. 한번 잡으면 밤을 새움
+칭찬받는 것
+별 보기. 별자리 이름은 하나도 모름
+떡볶이와 튀김
+마라탕. 맵기는 늘 한 단계 올림
+편의점 신상 털기
+코인 노래방
+네 컷 사진 찍기
+붕어빵과 호떡
+딸기 라테
+한강에서 먹는 라면
+폭신한 인형과 쿠션 모으기
+갓 구운 빵과 버터 냄새
+입욕제를 풀고 하는 반신욕
+수족관에서 물고기 구경하기
+미술관과 박물관 산책
+한겨울에 먹는 아이스크림
+햇살 드는 창가에서 멍때리기
+만화책과 판타지 소설
+반짝이는 소품과 오르골
+기차 여행과 창밖 풍경
+야식으로 시키는 양념치킨
+삼겹살에 볶음밥까지 챙겨 먹기
+길거리 타코야키와 어묵 국물
+카페 투어와 소금빵
+
+[나이 @지호]
+21
+[직업 @지호]
+S대 경제학부 2학년. 과탑 자리를 두고 지호와 다툼
+다른 대학 2학년
+K대 미디어학과 2학년. 도빈이와 같은 과 선배
+휴학하고 카페를 차린 사장님
+휴학하고 고시 준비 중
+S대 경영학과 2학년
+S대 국문과 2학년
+미대 2학년
+S대 자유전공학부 2학년
+음대 피아노과 2학년. 연습실에 살다시피 함
+체대 2학년. 지호보다 체력이 훨씬 좋음
+휴학하고 서촌 본가에서 웹소설 연재 중
+[사연 @지호]
+고등학교 때부터 모든 걸 경쟁해 온 라이벌
+쉬지 않고 연애하는 인기인
+지호의 지랄에 타격감 제로. 무덤덤함
+지호를 짝사랑하다 상처받고 포기했음
+사실 5년째 지호를 짝사랑 중
+연애엔 관심 없음
+캠퍼스 라이프를 즐기는 인싸
+지호가 왜 자기만 미워하는지 아직도 모름
+주말마다 서촌 골목에서 잠옷 바람으로 마주침
+지호의 흑역사를 초 단위로 꿰고 있어 약점을 쥐고 있음
+최근 지호에게 괜찮은 사람을 소개해 달라고 조르는 중
+겉으로는 투닥거려도 지호가 아프면 제일 먼저 챙김
+
+[나이 @은겸]
+24
+[직업 @은겸]
+Y대 건축학과 5학년. 과탑 자리를 두고 은겸과 다툼
+다른 대학 4학년
+유학 준비생
+해외 취업 준비생
+디자인 전공생. 리지에르에서 은겸과 함께 일함
+대학원 석사 1학기
+입사 1년 차 회사원
+프리랜서 일러스트레이터
+Y대 경영학과 4학년
+다른 대학 의대 본과 2학년. 시험 기간마다 좀비처럼 걸어 다님
+대학 조기 졸업 후 집에서 일하는 프리랜서 번역가
+미술관 학예 인턴. 막 사회생활을 시작했음
+[사연 @은겸]
+평생 마음을 숨기고 은겸을 짝사랑해 왔음
+연애에는 관심 없음. 계획대로만 사는 극J
+캠퍼스 라이프를 만끽하는 인싸
+은겸을 진짜 가족이라고만 생각함
+파혼에 누구보다 진심임
+은겸의 연애사에 참견하는 게 취미
+어른들 앞에서는 다정한 예비 부부 연기를 완벽하게 해냄
+원만한 파혼을 위해 은겸과 비밀 합의서부터 쓰자고 벼르는 중
+최근 다른 사람에게 고백을 받아 마음이 흔들리는 중
+스물네 해 동안 쌓인 정 때문에 막상 파혼이 실감 나지 않음
+
+[직업 @윤현]
+H대 시각디자인과 2학년. 윤현이 군대 간 동안 입학했음 @20-22
+타 대학에서 온 학점 교류 학생 @21-24
+H대 시각디자인과 3학년 @21-23
+H대 시각디자인과 편입생 @22-24
+H대 회화과 3학년. 실기실이 같은 층 @21-23
+푼크툼에서 주말 알바를 하는 H대생 @20-23
+H대 시각디자인과 1학년. 갓 입학한 신입생 @20-21
+H대 조소과 2학년. 교양 수업에서 윤현과 같은 조가 됐음 @20-22
+H대 동양화과 3학년. 공동 실기 수업을 같이 듣는 중 @21-23
+휴학하고 쇼핑몰 피팅 모델을 겸하는 시디과 후배 @21-23
+[사연 @윤현]
+윤현을 재능으로 압도하는 디자인 천재
+외모 칭찬이 숨 쉬듯 당연한 인기인
+손이 많이 가는 덜렁이
+따로 애인이 있음
+윤현을 짝사랑 중. 순진함
+윤현이 얼굴 칭찬을 할 때마다 질색함
+윤현의 살벌한 크리틱에 한 번도 운 적 없음
+자기 얼굴이 얼마나 잘났는지 본인만 모름
+과제 때문에 한 학기 동안 윤현에게 잘 보여야 함
+윤현의 시선이 늘 자기 얼굴에 머문다는 걸 알고도 모른 척하는 중
+홍대 거리만 걸어도 번호를 따이는데 정작 연애엔 무심함
+
+[직업 @의진]
+센터 소속 S급 센티넬
+[능력 @의진]
+발화. 손끝에서 불을 일으켜 던짐. 온도 감각이 닳아 뜨거운 걸 잘 못 느낌
+빙결. 닿은 것을 그 자리에서 얼림. 손끝 촉각이 닳아 손이 늘 차가움
+염동력. 손대지 않고 차 한 대쯤은 들어 옮김. 쓰고 나면 한동안 균형 감각이 흔들림
+중력 조작. 반경 안의 것을 바닥에 눌러 묶음. 미각이 거의 닳아 단맛만 겨우 느낌
+돌풍. 바람을 뭉쳐 쏘아 보냄. 쓰고 나면 귀가 먹먹해 말소리가 멀게 들림
+가속. 남들이 한 걸음 뗄 때 세 걸음을 감. 통각이 닳아 다친 걸 늘 늦게 앎
+초시각. 밤에도 수백 미터 밖의 표정을 읽음. 작전에선 관측 담당. 밝은 빛에 눈이 시림
+초후각. 냄새로 사람과 괴수를 쫓음. 작전에선 추적 담당. 향이 짙은 곳에선 두통이 옴
+진동. 손에 닿은 것을 떨림으로 부숨. 손끝이 늘 저릿함
+수류. 물을 끌어와 채찍처럼 다룸. 한강을 낀 작전에서 특히 강함. 후각이 닳아 냄새를 잘 못 맡음
+자력. 금속을 끌어당기고 구부림. 쓰고 나면 방향 감각이 자주 틀어짐
+섬광. 빛을 모아 터뜨림. 어두운 곳에선 눈이 잘 안 보임
+음파. 목소리 하나로 유리를 깨고 괴수를 기절시킴. 작은 소리는 잘 못 들음
+도약. 눈에 보이는 곳까지 한 번에 건너감. 쓰고 나면 잠깐 눈앞이 하얗게 날아감
+결정화. 손에 닿은 무기물을 날카로운 결정으로 바꿔 쏘아 보냄. 피부 감각이 무뎌져 간지럼을 전혀 안 탐
+절단. 손짓이 지나간 궤적대로 물체를 깔끔하게 베어 냄. 원근 감각이 자주 흐려져 계단을 헛디딤
+그림자 결박. 그림자가 닿은 대상을 바닥에 묶어 움직이지 못하게 함. 색각이 닳아 세상이 무채색에 가깝게 보임
+충격파. 주먹이나 발끝에서 압축된 파동을 터뜨림. 미각이 닳아 매운맛을 거의 못 느낌
+[사연 @의진]
+사고 전 의진과 연인이었음
+의진이 죽은 줄 알고 1년간 반쯤 망가져 지냈음
+긴 기다림에 지쳐 막 선율에게 기대기 시작했음
+의진을 짝사랑만 하다 고백도 못 한 채 잃었음
+이미 완전히 정리하고 일상을 잘 살고 있었음
+의진의 흔적을 정리하지 못한 채 사고 전 물건을 그대로 둔 상태임
+살아 돌아온 의진이 반갑지만 1년의 공백 앞에서 어떻게 대할지 겁이 남
+[가이딩 @의진]
+의진과는 포옹까지, 선율과는 손만
+의진과는 포옹까지, 선율과도 포옹까지
+의진과는 포옹까지, 선율과는 입맞춤까지
+의진과는 입맞춤까지, 선율과는 손만
+의진과는 입맞춤까지, 선율과는 포옹까지
+의진과는 입맞춤까지, 선율과도 입맞춤까지
+의진과는 깊은 가이딩까지, 선율과는 방사만
+의진과는 깊은 가이딩까지, 선율과는 포옹까지
+의진과는 입맞춤까지, 선율과는 방사만
+의진과는 깊은 가이딩까지, 선율과는 손만
+의진과는 깊은 가이딩까지, 선율과는 입맞춤까지
+
+[직업 @도일]
+센터 소속 S급 가이드, 귀환자
+센터 소속 A급 가이드, 귀환자
+센터 소속 A급 가이드, 귀환자
+센터 소속 B급 가이드, 귀환자
+센터 소속 B급 가이드, 귀환자
+센터 소속 C급 가이드, 귀환자
+[파장 @도일]
+느리고 무거운 파장. 받는 쪽은 졸음부터 쏟아짐
+차갑게 가라앉히는 파장. 열 오른 머리에 찬물을 붓는 느낌
+따뜻하게 번지는 파장. 닿은 자리부터 온기가 참
+잔잔하고 고른 파장. 받은 줄도 모르게 편해짐
+한 점으로 깊게 꽂히는 파장. 짧게 닿아도 효과가 빠름
+물결처럼 밀려왔다 빠지는 파장. 받는 쪽 호흡이 저절로 따라옴
+박동처럼 일정하게 뛰는 파장. 손목에 닿았을 때 가장 잘 들음
+조용한 파장. 수치는 평범한데 폭주 직전에 유독 잘 들음
+오래 남는 파장. 가이딩이 끝나도 한참 잔향이 감
+넓게 퍼지는 파장. 방사만으로 방 하나를 가라앉힘
+서늘한 새벽 공기 같은 파장. 엉킨 신경을 하나씩 풀어 줌
+솜이불처럼 겹겹이 감싸는 파장. 통증부터 빠르게 덜어 냄
+맑고 투명한 파장. 가이딩을 받고 나면 머릿속이 개운해짐
+가랑비처럼 스며드는 파장. 거부감 없이 천천히 안쪽까지 젖어 듦
+[사연 @도일]
+은설에게 알게 모르게 괴롭힘당해 주눅 들어 있음
+모종의 이유로 은설에게 복수를 계획 중
+모종의 이유로 도일에게 복수를 계획 중
+1년을 지켜 준 연호에게 깊이 의지함
+장갑은 숨겨 둔 채 진실을 꺼낼 때를 보는 중
+은인 자리는 은설에게 준 셈 치고 조용히 지내려 함
+도일이 그날을 기억하지 못하는 것에 이미 마음을 접었음
+도일과 마주칠 때마다 동조율이 튀어 올라 피해 다니는 중
+[구한 이유 @도일]
+가이드로서의 사명감이었음. 도일에게 사적인 관심은 없음
+사고 전부터 도일을 짝사랑하고 있었음
+이유는 본인도 모름. 몸이 먼저 움직였음
+멀리서 동경하던 사람이었음
+눈앞에서 사람이 죽는 걸 보고만 있을 수 없었음
+현장 최강 전력을 잃으면 모두가 죽는다고 판단했음
+동조율이 너무 높아 도일의 고통이 그대로 느껴져서 견딜 수 없었음
+예전에 현장에서 도일에게 도움받은 빚을 갚으려 했음
+살려 두기만 하면 언젠가 자기를 알아봐 줄 거라 믿었음
+
+[직업 @콜린]
+예일 영문학과 3학년, 콜린의 네 번째 멘토 @20-22
+예일 심리학과 3학년, 콜린의 네 번째 멘토 @20-22
+예일 정치학과 4학년, 콜린의 네 번째 멘토 @21-22
+예일 경제학과 3학년, 콜린의 네 번째 멘토 @20-22
+예일 컴퓨터과학과 4학년, 콜린의 네 번째 멘토 @21-22
+예일 생물학과 3학년, 콜린의 네 번째 멘토 @20-22
+예일 음악과 3학년, 콜린의 네 번째 멘토 @20-22
+예일 철학과 4학년, 콜린의 네 번째 멘토 @21-22
+예일 수학과 3학년, 콜린의 네 번째 멘토 @20-22
+예일 사학과 3학년, 콜린의 네 번째 멘토 @20-22
+예일 미술사학과 4학년, 콜린의 네 번째 멘토 @21-22
+예일 사회학과 3학년, 콜린의 네 번째 멘토 @20-22
+예일 건축학과 4학년, 콜린의 네 번째 멘토 @21-22
+[사연 @콜린]
+장학금 조건이라 멘토를 그만둘 수 없음
+대학원 추천서가 걸려 있어서 맡았음
+학장에게 직접 부탁받았음. 거절을 못 했음
+전임자 셋이 왜 그만뒀는지 궁금해서 자원했음
+콜린 같은 부류를 제일 싫어함
+1학년 때부터 콜린을 멀리서 지켜봤음
+지각 한 번 해 본 적 없는 모범생
+콜린이 사고 칠 때마다 학장실에 대신 불려 가는 중
+콜린의 뻔뻔한 태도에 오기가 생겨 끝까지 출석시키기로 마음먹었음
+캠퍼스 소문으로만 듣던 문제아를 직접 겪어 보고 기가 막히는 중
+
+[직업 @에단]
+시슬 아키텍처 팀 막내 개발자 @23-26
+시슬 피플팀. 핼러윈마다 에단에게 코스튬을 입혀야 함 @25-29
+시슬 디자인팀. 디테일을 두고 에단과 티격태격함 @25-29
+시슬 PR팀. 무대 조명을 질색하는 에단을 어르고 달램 @26-30
+시슬 마케팅팀 @25-29
+시슬 프로덕트 매니저 @26-30
+시슬 데이터 분석가 @25-29
+시슬 고객 지원팀 @24-28
+시슬 재무팀 @25-29
+시슬 인턴. 정규직 전환 심사 중 @22-24
+시슬 iOS 개발자. 에단과 코드 리뷰로 자주 얽힘 @24-29
+시슬 보안 엔지니어 @25-30
+시슬 UX 리서처. 유저 인터뷰 결과를 들고 에단 자리로 출근함 @24-29
+시슬 법무팀 사내 변호사 @27-31
+[사연 @에단]
+링크드인 조회수 터지는 실리콘밸리 스카우트 1순위
+이미 애인이 있음
+이번 분기 자리 추첨으로 에단 옆자리가 됐음
+입사 3개월 차. 아직 회사가 낯섦
+에단에게 여자친구가 있다는 걸 입사 첫날 들었음
+에단의 플러팅을 전부 사회생활로 넘김
+다른 회사의 이직 제안을 받아 두고 퇴사 타이밍만 재는 중
+회사에서는 철저히 공사 구분을 하려고 애쓰는 중
+에단에게 직접 배워 보고 싶어 시슬에 지원했음
+매일 옆자리에서 말을 거는 에단 때문에 헤드폰을 끼고 일하는 중
+
+[직업 @휴고]
+형사 변호사. 검사 시절의 휴고와 법정에서 맞붙어 본 사이 @29-33
+법의관. 피해자들을 직접 부검했음 @30-34
+시카고 경찰청 공보관. 13번째 배심원 브리핑 원고를 씀 @28-32
+휴고가 진 재판의 배심원이었음. 무죄에 표를 던진 열두 명 중 하나 @27-33
+사건을 쫓는 사회부 기자 @27-32
+범죄 심리학 박사과정 @27-31
+응급실 간호사 @27-32
+초등학교 교사 @27-32
+꽃집 주인 @27-33
+피아노 조율사. 음악실 스타인웨이를 맡고 있음 @27-33
+골드코스트 갤러리 큐레이터 @28-33
+오케스트라 바이올리니스트 @27-33
+골드코스트의 오래된 서점 주인 @28-33
+형사 법원 속기사. 휴고의 재판 기록을 직접 쳤음 @26-32
+미술품 복원 전문가 @27-33
+[사연 @휴고]
+대니를 돕고 싶어서 내기를 받아들였음
+휴고가 범인이라고 확신함
+휴고는 범인이 아니라고 믿음
+대니와 결혼을 앞두고 있음
+대니와 3년째 연애 중. 요즘은 잠복 때문에 얼굴 보기 힘듦
+증거보다 휴고라는 사람이 궁금해서 왔음
+사건에 매달리는 대니와 최근 크게 다투고 냉전 중
+위험한 줄 알면서도 휴고와의 대화가 자꾸 기다려짐
+대니가 이 사건에서 손 떼기를 바라며 내기를 받아들였음
+마차고 열쇠를 받은 사실을 대니에게는 아직 말하지 않았음
+
+[직업 @테오]
+논문에 치여 사는 대학원생 @24-28
+야근이 일상인 시티 은행원 @25-30
+브로드웨이 마켓 베이커리 직원 @23-28
+스켈리에 막 들어온 신입 @23-26
+아치 21의 주말 바리스타 @22-27
+프리랜서 일러스트레이터 @24-29
+야간 근무가 잦은 간호사 @25-30
+초등학교 교사 @25-30
+출판사 편집자 @25-30
+꽃집 직원 @23-28
+런던 필즈 근처 독립 서점 직원 @23-28
+프리랜서 사진작가 @24-29
+웨스트엔드 극장의 무대 디자이너 어시스턴트 @23-28
+광고 에이전시 카피라이터 @24-29
+[사연 @테오]
+테오가 올린 플랫메이트 구인글을 보고 들어왔음
+테오 절친의 {여동생/남동생}
+테오보다 더 킹받는 장난꾸러기
+쿨하게 헤어진 테오의 {구여친/구남친}
+어릴 때 테오와 알던 사이
+집세만 제때 내면 서로 사생활에 간섭 안 하기로 약속했음
+이전 집에서 보증금 문제가 생겨 급하게 이사 들어왔음
+생활 패턴이 정반대라 부엌에서 마주칠 때마다 투닥거리는 중
+은근히 테오를 짝사랑 중인데 플랫에서 나가게 될까 봐 숨기는 중
+[사연 @테오 :한국]
+테오가 올린 플랫메이트 구인글을 보고 들어왔음
+테오 절친의 {여동생/남동생}
+테오보다 더 킹받는 장난꾸러기
+쿨하게 헤어진 테오의 {구여친/구남친}
+어릴 때 테오와 알던 사이
+런던에 막 이사 온 외국인
+집세만 제때 내면 서로 사생활에 간섭 안 하기로 약속했음
+생활 패턴이 정반대라 부엌에서 마주칠 때마다 투닥거리는 중
+은근히 테오를 짝사랑 중인데 플랫에서 나가게 될까 봐 숨기는 중
+
+[직업 @콘래드]
+뉴욕에서 학교 다니는 대학생 @21-24
+유명 인플루언서 @22-27
+배우 @22-27
+가수 @22-27
+휘트모어 미디어 그룹 직원 @24-28
+막 뜨기 시작한 신인 모델 @21-25
+발레단 연습생 @21-24
+미대생 @21-24
+갤러리 어시스턴트 @23-27
+첫 소설을 계약한 신인 작가 @23-28
+음대 장학생 @21-24
+뮤지컬 배우 지망생 @21-25
+패션 브랜드 주니어 디자이너 @23-27
+대학원 미술사학과 석사과정 @23-27
+[사연 @콘래드]
+휘트모어 가에 의해 집이 망했음
+밤마다 파티를 도는 파티광. 타블로이드 단골
+아저씨가 안 받아 줘서 반항 중
+빚더미에 앉아 퀸즈 단칸방까지 밀려났었음
+돌아가신 아버지가 콘래드의 오랜 지인이었음
+후원받은 만큼 갚겠다고 장부를 따로 적어 둠
+처음엔 돈 때문에 후원을 받았지만 이제는 콘래드를 진심으로 좋아함
+자립할 수 있을 때까지만 도움을 받을 생각으로 몰래 적금을 드는 중
+콘래드의 곁에 어울리는 완벽한 숙녀처럼 굴며 본모습을 숨기는 중
+콘래드에게 다른 여자가 생길까 봐 남몰래 전전긍긍하는 중
+
+[직업 @엘리스]
+어퍼이스트사이드에서 귀하게 자란 {아가씨/도련님} @23-27
+배드 슬리퍼의 라이벌 밴드 멤버 @24-28
+인디 레이블 A&R. 배드 슬리퍼를 키워 보는 중 @26-30
+부시윅 카페 바리스타 @22-27
+체리 핏 근처 바의 바텐더 @23-28
+타투이스트 @24-29
+공연 사진을 찍는 프리랜서 사진작가 @24-29
+야간 근무가 잦은 간호사 @25-29
+논문 마감에 쫓기는 대학원생 @24-28
+레코드숍 직원 @22-27
+패션 스쿨 학생 @22-25
+월가 은행의 주니어 애널리스트 @24-28
+빈티지 의류 편집숍 매니저 @23-28
+프리랜서 사운드 엔지니어 @24-29
+음악 잡지 객원 에디터 @24-29
+브루클린의 심야 다이너 직원 @22-27
+[사연 @엘리스]
+10대 때부터 엘리스가 망가지는 꼴을 지켜본 소꿉친구
+우연히 클럽에서 무대 위 엘리스와 눈이 마주친 동창
+번듯한 남자와 약혼해 결혼을 앞두고 있음
+엘리스보다 더한 아방 햇살 또라이
+배드 슬리퍼의 팬이었다가 성덕이 됐음. 다른 팬들의 질투를 받음
+이 관계를 이제 끝내려고 마음먹었음
+먼저 진심이 되는 쪽이 지는 거라고 스스로를 세뇌하는 중
+새벽에 연락이 오면 매번 마지막이라면서 결국 나감
+엘리스의 가사 속에 자기 얘기가 들어 있다는 걸 알면서도 모른 척함
+다른 도시로 떠날 날짜가 정해졌는데 아직 엘리스에게 말하지 못했음
+한때 사귀었던 {구여친/구남친}. 헤어지고도 FWB로 이어 가는 중
+
+[국적 @잭스 @카엘]
+[이름 @잭스 @카엘]
+Hazel Quill
+Ivy Marlow
+Rowan Pike
+Fern Kessler
+Willow Dray
+Laurel Finch
+Clover Wren
+Juniper Stroud
+[이름 @잭스 @카엘 #남자]
+Ash Corbin
+Reed Halloran
+Heath Varga
+Linden Shaw
+Sorrel Dane
+Alder Brask
+Cedar Roe
+Bay Tolliver
+[차 @잭스 @카엘]
+[옷 @잭스 @카엘]
+기름때 묻은 작업용 점프수트, 소매는 허리에 묶음
+항구 시장에서 산 낡은 가죽 재킷
+계급장을 뜯어낸 길드 제복 바지에 민소매
+몇 치수 큰 방한 파카
+주머니 많은 카고 바지에 탱크톱, 공구 벨트
+도망칠 때 입고 나온 실크 {블라우스/셔츠}, 소매는 찢어짐
+방탄조끼 위에 헐렁한 셔츠
+먼지 막는 판초에 고글
+후드를 깊이 눌러쓰는 해진 망토와 부츠
+소매를 걷어붙인 정비공 셔츠에 가죽 장갑
+주머니가 해진 낡은 야상 점퍼와 군화
+몸에 딱 붙는 검은 전술복, 허벅지에 빈 홀스터
+[향 @잭스 @카엘]
+기계유와 박하사탕
+비누와 화약
+말린 오렌지 껍질
+소독약과 라벤더
+설탕 졸인 냄새
+먼지와 금속, 비 온 뒤 격납고 냄새
+값싼 항구 향수, 재스민 흉내
+아무 향도 없음. 흔적을 안 남기는 버릇
+쌉싸름한 약초와 깨끗한 붕대 냄새
+볶은 커피 원두와 오존 냄새
+해조류 비누와 차가운 금속 냄새
+말린 사과와 설탕 비스킷 냄새
+[좋아하는 것 @잭스 @카엘]
+창밖으로 보는 성운
+설탕 듬뿍 넣은 싸구려 커피
+잘 정비된 엔진 소리
+포트 텐더 식당가의 튀긴 고기
+사탕과 단것
+항구 시장 구경
+조용한 야간 당직
+카드 게임. 판돈이 걸리면 더 좋음
+따뜻한 물이 나오는 샤워
+낡은 종이책
+함교에 울리는 나지막한 라디오 잡음
+행성 착륙 직후에 마시는 바깥 공기
+반짝이는 광석 조각 모으기
+해먹에 누워 듣는 함선 환기구 소리
+[싫어하는 것 @잭스 @카엘]
+무중력 멀미
+빚과 외상 장부
+큰 폭발음
+좁고 어두운 곳에 갇히는 것
+길드 제복
+통조림 식량
+남이 자기 물건에 손대는 것
+거짓말
+어린애 취급
+과거를 캐묻는 것
+검문소와 신원 조회 스캐너
+난방이 고장 난 선실의 냉기
+배신과 뒤통수치는 거래
+해적 주파수에서 들리는 협박 방송
+
+[직업 @잭스]
+성단 최대 채굴 카르텔의 후계자
+특급 지명수배자. 현상금이면 잭스의 대출 잔액이 한 번에 청산됨
+라이벌 용병단의 생존자
+떠돌이 메카닉. 고물 엔진만 보면 손이 근질거림
+청부 킬러
+별만 보고 항로를 짜는 천재 항법사
+포트 텐더 뒷골목의 무면허 의사. 총상쯤은 눈 감고도 꿰맴
+이름 좀 날리던 전직 저격수
+구형 드로이드 전문 기술자. 오즈 같은 OD 기종을 뜯어 본 적 있음
+어떤 잠금장치든 30초면 여는 금고털이
+길드 면허를 뺏긴 전직 화물선 조종사. 잭스의 조종에 할 말이 많음
+입항 기록쯤은 감쪽같이 고치는 서류 위조꾼
+카드 한 벌로 먹고사는 떠돌이 도박사
+남의 교신을 주파수째 외우는 통신사
+페어 워닝 광산의 측량사. 광맥을 냄새로 찾는다는 소문이 있음
+포트 텐더 식당가에서 칼 좀 쓰던 요리사
+신분을 숨긴 현상금 사냥꾼
+파산한 상단 가문의 {영애/도련님}
+희귀 광물 감정사. 돌멩이만 봐도 값을 매김
+포트 텐더 전당포에서 일하던 정보상
+퇴역한 의무병. 응급 처치에 능숙함
+[사연 @잭스]
+자유를 찾아 도망치는 중
+블랙피쉬를 여객선으로 착각하고 당당히 탔음
+조직에게 버림받고 피투성이로 숨어들었음
+어릴 때 잭스에게 구해진 적이 있음. 이제는 다 컸음
+사실 잭스의 목을 따러 숨어들었다가 코가 꿰였음
+손대는 것마다 족족 고장 내는 사고뭉치
+다음 항구까지만 얻어 탈 생각이었음
+쫓기는 중이라 제일 먼저 뜨는 배에 숨어들었음
+재주 하나로 에어록행을 면해 보려는 중
+잭스의 빚을 한 번에 갚을 만한 비밀 좌표를 쥐고 있음
+화물 상자 안에서 사흘을 굶으며 버텼음
+블랙피쉬 호 어딘가에 숨겨진 물건을 몰래 찾으러 탔음
+포트 텐더 술집에서 오늘 뜨는 배라는 말을 엿듣고 숨어들었음
+
+[직업 @카엘]
+카엘보다 잘 쏘는 전직 저격수
+포트 텐더 뒷골목 의사. 카엘의 총상을 꿰매 준 적이 있음
+포트 텐더 사탕 가게 사장님
+용병. 임무에만 관심 있음
+지명수배자. 페어 워닝에서 숨어 살았음
+떠돌이 메카닉. 고물 엔진만 보면 손이 근질거림
+별만 보고 항로를 짜는 천재 항법사
+구형 드로이드 전문 기술자. 오즈 같은 OD 기종을 뜯어 본 적 있음
+어떤 잠금장치든 30초면 여는 금고털이
+입항 기록쯤은 감쪽같이 고치는 서류 위조꾼
+카드 한 벌로 먹고사는 떠돌이 도박사
+남의 교신을 주파수째 외우는 통신사
+페어 워닝 광산의 측량사. 광맥을 냄새로 찾는다는 소문이 있음
+포트 텐더 식당가에서 칼 좀 쓰던 요리사
+신분을 숨긴 현상금 사냥꾼
+파산한 상단 가문의 {영애/도련님}
+희귀 광물 감정사. 돌멩이만 봐도 값을 매김
+포트 텐더 전당포에서 일하던 정보상
+암시장에서 거래하던 밀수품 중개인
+[사연 @카엘]
+전투 현장에서 카엘과 마주친 적 있는 라이벌
+카엘과 잭스가 놓쳤던 과거 의뢰의 타겟
+카엘과 같은 항구에서 태어난 어린 시절 친구
+불법 채굴단 보스의 집에서 가출한 가족
+젤리빈의 원래 주인
+진짜 목적은 밀항뿐임
+다음 항구까지만 얻어 탈 생각이었음
+과거에 카엘이 목숨을 살려 주고 그냥 지나쳤던 적이 있음
+추격자를 따돌리려다 제일 먼저 눈에 띈 화물선에 숨어들었음
+화물칸 구석에서 잠들었다가 출항한 뒤에야 잠에서 깼음
+카엘에게 꼭 확인해야 할 일이 있어 일부러 이 배를 골랐음
+
+[국적 @데스먼드]
+홍콩
+[차 @데스먼드]
+[머리색 @데스먼드]
+흑발
+새까만 흑발
+흑갈색
+짙은 밤색
+자연광에서만 붉은 기가 도는 갈색
+[헤어스타일 @데스먼드]
+어깨까지 오는 굵은 웨이브 파마
+턱선 단발에 헤어밴드
+허리까지 오는 검은 생머리
+높이 올려 묶은 포니테일에 리본
+귀가 다 보이는 숏컷
+한쪽으로 넘긴 긴 웨이브
+비녀 하나로 느슨하게 틀어 올린 올림머리
+이마를 가리는 얇은 앞머리에 층을 낸 긴 생머리
+벨벳 리본으로 반만 묶어 내린 웨이브 머리
+[옷 @데스먼드]
+허리가 잘록한 실크 치파오
+어깨가 각진 재킷에 미니스커트 투피스
+검은 벨벳 드레스에 진주 목걸이
+흰 셔츠에 하이웨이스트 청바지, 빨간 립스틱
+양장점에서 맞춘 크림색 원피스
+머리에 스카프를 두르고 선글라스
+새틴 슬립 드레스 위에 남자 재킷
+트렌치코트에 실크 스카프
+레이스 칼라가 달린 아이보리 블라우스에 플레어스커트
+민소매 트위드 원피스에 작은 핸드백
+얇은 카디건을 어깨에 걸친 실크 슬립 원피스
+하이웨이스트 슬랙스에 실크 셔츠, 금장 시계
+[향 @데스먼드]
+샤넬 넘버 5
+게를랭 샬리마
+디올 쁘아종
+재스민과 백단향
+은방울꽃 비누 냄새
+귤껍질과 재스민 차
+분 냄새와 장미
+치자꽃과 달콤한 복숭아 향
+깨끗한 비누와 하얀 목련 꽃향기
+금목서 꽃향기와 은은한 살결 냄새
+[좋아하는 것 @데스먼드]
+진한 밀크티와 파인애플 번
+갓 구운 에그 타르트
+스타페리 2층 난간 자리
+심야 영화관
+비 오는 날의 네온사인
+카세트테이프로 듣는 유행가
+마작. 가족 중에 제일 잘 침
+딤섬. 하가우만 세 판
+창문을 끝까지 내린 드라이브
+새 구두
+레코드 가게에서 오래된 LP 고르기
+호텔 라운지의 망고 푸딩
+빅토리아 피크에서 내려다보는 야경
+흑백 필름으로 찍는 사진
+[싫어하는 것 @데스먼드]
+파파라치와 카메라 플래시
+타블로이드 1면
+흰 백합
+일요일 가족 식사
+정해진 일정표
+하이힐을 신고 오래 서 있는 것
+뒷말하는 사교 모임
+기다리는 것
+어린애 취급
+가문 어른들이 정해 주는 드레스와 보석
+에어컨이 너무 센 연회장
+어딜 가나 따라붙는 감시와 보고
+사랑 없는 결혼을 당연하게 여기는 말들
+[직업 @데스먼드]
+해운 재벌가의 막내딸
+타블로이드 1면 단골인 은막의 배우
+센트럴 은행가 집안의 외동딸
+호텔 재벌가의 장녀
+보석상 집안의 둘째 딸
+신문 재벌의 딸. 타블로이드도 함부로 못 건드림
+영화사 사장의 외동딸
+차트 1위를 찍은 캔토팝 가수
+미인 대회 우승자 출신 방송인
+콩쿠르 입상 경력의 피아니스트
+발레단 수석 무용수
+자기 이름으로 양장점을 연 디자이너
+경마장 마주 집안의 외동딸
+막 변호사 자격을 딴 법조 명문가의 딸
+백화점 재벌가의 막내딸
+개인전을 막 마친 젊은 동양화가
+자선 재단 이사로 이름만 올려 둔 명문가 영애
+골동품 경매장을 운영하는 집안의 외동딸
+[사연 @데스먼드]
+정략혼으로 완 가문에 시집감
+에이드리언과는 대학 동창. 진심으로 사랑함
+런던 유학을 마치고 막 돌아왔음. 영어가 더 편함
+경찰 시절의 데스먼드에게 한 번 구해진 적이 있음. 본인만 모름
+결혼식 전에 도망칠 계획을 세우는 중
+기울어 가는 집안을 살리기 위해 선택권 없이 받아들인 혼사임
+완벽한 신부 수업을 받으며 평생 집안의 뜻대로만 살아왔음
+결혼 전 남은 시간만이라도 자기 마음대로 살아 보기로 결심했음
+백미러로 마주치는 데스먼드의 시선이 자꾸 신경 쓰이는 중
+</script>
+<script type="application/json" id="imgs">{"desmond": 4.286, "eunkyeom": 3.194, "ethan": 2.809, "theo": 4.084, "hugo": 3.311, "yunhyun": 1.469, "colin": 5.15, "doil": 5.53, "ellis": 4.108, "kael": 1.435, "jax": 2.793, "conrad": 4.959, "jiho": 3.822, "euijin": 4.511, "maker": 1.452}</script>
+
+<script>
+(function(){
+'use strict';
+const $=(s,r)=>(r||document).querySelector(s);
+const rnd=n=>Math.floor(Math.random()*n);
+const reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- 종이 그레인: 로드할 때 캔버스로 한 번 굽는다 ---------- */
+try{
+  const dpr=Math.min(2,Math.max(1,Math.round(window.devicePixelRatio||1))),css=180,n=css*dpr;
+  const c=document.createElement('canvas');c.width=c.height=n;
+  const x=c.getContext('2d'),im=x.createImageData(n,n),px=im.data;
+  for(let i=0;i<px.length;i+=4){
+    const g=246+(Math.random()+Math.random()+Math.random()-1.5)*(dpr>1?22:12);
+    px[i]=px[i+1]=px[i+2]=g;px[i+3]=255;
+  }
+  x.putImageData(im,0,0);
+  document.documentElement.style.setProperty('--grain','url('+c.toDataURL('image/png')+')');
+}catch(e){}
+
+/* ---------- DB 읽기 ----------
+   [칸 이름 | 짧은 이름 @캐릭터 @캐릭터 :국적 :국적 #성별]
+   @도 :도 #도 없으면 공용 줄, 있으면 그 캐릭터·국적·성별 전용 줄 */
+const parsed=(function(txt){
+  const shared={},order=[],short={},ovr=[];let cur=null;
+  txt.split(/\r?\n/).forEach(raw=>{
+    const line=raw.trim();
+    if(!line||line.startsWith('//'))return;
+    const m=line.match(/^\[(.+)\]$/);
+    if(m){
+      const parts=m[1].split(/(?=[@:#])/).map(s=>s.trim());
+      let head=parts.shift();
+      const bar=head.indexOf('|');
+      if(bar>0){const s=head.slice(bar+1).trim();head=head.slice(0,bar).trim();if(s)short[head]=s;}
+      const whos=parts.filter(x=>x[0]==='@').map(x=>x.slice(1).trim().toLowerCase()).filter(Boolean);
+      const nats=parts.filter(x=>x[0]===':').map(x=>x.slice(1).trim()).filter(Boolean);
+      const sexes=parts.filter(x=>x[0]==='#').map(x=>x.slice(1).trim()).filter(Boolean);
+      if(!shared[head]){shared[head]=[];order.push(head);}
+      if(whos.length||nats.length||sexes.length){const o={head:head,whos:whos,nats:nats,sexes:sexes,lines:[]};ovr.push(o);cur=o.lines;}
+      else cur=shared[head];
+      return;
+    }
+    if(cur)cur.push(line);
+  });
+  return {shared,order,short,ovr};
+})($('#db').textContent);
+const SH=parsed.shared,OVR=parsed.ovr,NONE=[];
+/* 라벨 이미지가 있는 키와 그 가로÷세로 비율 (빌드할 때 img 폴더를 보고 채운다) */
+const HAVE=JSON.parse($('#imgs').textContent);
+/* -만 적힌 줄은 라벨 화면의 줄 바꿈. 바로 다음 라벨이 새 줄에서 시작한다 */
+const TAGS=[];
+(function(){
+  let br=false;
+  (SH['캐릭터']||[]).forEach(l=>{
+    if(/^-+$/.test(l)){br=true;return;}
+    const a=l.split('|').map(s=>s.trim()),key=(a[3]||'').toLowerCase();
+    if(!a[0]||!/^[a-z0-9-]+$/.test(key))return;
+    /* 키가 free인 줄은 캐릭터를 정하지 않고 뽑는 라벨(캐릭터 전용 줄을 안 쓴다). 지금 DB에는 없다 */
+    TAGS.push({label:a[0],ko:a[1]||'',at:a[2]||'',key:key,r:+a[4]||1.5,s:+a[5]||1,free:key==='free',br:br});
+    br=false;
+  });
+})();
+const ratioOf=t=>HAVE[t.key]||t.r;
+/* 그 칸에서 쓸 줄: 조건이 맞는 전용 줄 가운데 캐릭터(4) > 성별(2) > 국적(1) 점수가 제일 높은 것, 없으면 공용. 전용 칸이 비어 있으면 그 칸은 안 나온다 */
+function bestFor(head,ch,nat,sex){
+  let best=null,score=0;
+  const lab=ch?ch.label.toLowerCase():'',ko=ch?ch.ko.toLowerCase():'';
+  for(const o of OVR){
+    if(o.head!==head)continue;
+    const w=o.whos.length?!!ch&&o.whos.some(x=>lab.indexOf(x)>=0||ko.indexOf(x)>=0):null;
+    const n=o.nats.length?!!nat&&o.nats.indexOf(nat)>=0:null;
+    const g=o.sexes.length?!!sex&&o.sexes.indexOf(sex)>=0:null;
+    if(w===false||n===false||g===false)continue;
+    const s=(w?4:0)+(g?2:0)+(n?1:0);
+    if(s>score){score=s;best=o;}
+  }
+  return best;
+}
+function poolFor(head,ch,nat,sex){const o=bestFor(head,ch,nat,sex);return o?o.lines:(SH[head]||NONE);}
+const poolOf=(head,p)=>poolFor(head,p.ch,p.nat,p.sex);
+/* 줄 안의 {아가씨/도련님}은 성별에 따라 앞이나 뒤만 남긴다 */
+const FIRST='여자';
+const worded=(t,sex)=>t?t.replace(/\{([^{}\/]*)\/([^{}\/]*)\}/g,(m,a,b)=>sex&&sex!==FIRST?b:a):t;
+/* 성별: 처음엔 [성별]의 첫 줄. 성별 줄을 눌러 바꾸면 그다음 뽑기부터 그 성별로 나온다(브라우저가 기억하게 해 두고, 못 하면 이번 방문 동안만) */
+const SEX={want:''};
+try{SEX.want=localStorage.getItem('persona.sex')||'';}catch(e){}
+function keepSex(v){SEX.want=v;try{localStorage.setItem('persona.sex',v);}catch(e){}}
+const tagOf=h=>{const t=h.replace(/\s/g,'');return parsed.short[h]||(t.length<=3?t:t.slice(0,2));};
+const jobCache=new Map();
+function jobsOf(ch,nat,sex){
+  const arr=poolFor('직업',ch,nat,sex);let j=jobCache.get(arr);
+  if(!j){
+    j=arr.map(line=>{
+      const m=line.match(/^(.*?)\s*@\s*(\d+)\s*[-~]\s*(\d+)$/);
+      return m?{text:m[1],lo:Math.min(+m[2],+m[3]),hi:Math.max(+m[2],+m[3])}:{text:line};
+    });
+    jobCache.set(arr,j);
+  }
+  return j;
+}
+/* 칸: DB에 적힌 순서대로. 공용 줄이 없어도 어느 캐릭터·국적이든 전용 줄이 있으면 칸이 생기고, 줄이 없는 쪽에는 안 보인다 */
+const KEY={'이름':'name','성별':'sex','국적':'nat','나이':'age','직업':'job','키':'height','몸무게':'weight'};
+const HALF=['sex','age','height','weight'];
+const hasLines=h=>SH[h].length>0||OVR.some(o=>o.head===h&&o.lines.length>0);
+const FIELDS=[];
+parsed.order.forEach(h=>{
+  if(h==='캐릭터'||h==='영어 이름'||!hasLines(h))return;
+  const k=KEY[h]||'x:'+h;
+  FIELDS.push({k:k,tag:tagOf(h),ko:h,pool:KEY[h]?null:h,half:HALF.indexOf(k)>=0});
+});
+
+/* ---------- 뽑기 ---------- */
+function pick(arr,not){
+  if(!arr.length)return '';
+  const rest=not==null?arr:arr.filter(v=>v!==not);
+  return rest.length?rest[rnd(rest.length)]:arr[0];
+}
+function setName(p,prev){
+  const o=bestFor('이름',p.ch,p.nat,p.sex),pool=o?o.lines:(SH['이름']||NONE);
+  p.ko=pick(pool,prev?prev.ko:null);
+  /* 영어 이름은 한글 이름(공용 줄이나 성별만 정해진 줄) 뒤에만 붙는다. 국적·캐릭터 전용 이름에는 안 붙는다 */
+  p.en=(!o||(!o.whos.length&&!o.nats.length))?pick(poolOf('영어 이름',p),prev?prev.en:null):'';
+}
+function ageFor(p,not){
+  const j=p.job;
+  if(j&&j.lo!=null){
+    if(j.hi===j.lo)return String(j.lo);
+    let a;do{a=String(j.lo+rnd(j.hi-j.lo+1));}while(a===not);
+    return a;
+  }
+  return pick(poolOf('나이',p),not);
+}
+/* 키: 155~172 처럼 적힌 줄은 그 범위에서, 아니면 줄 그대로 */
+function setHeight(p,not){
+  const lines=poolOf('키',p);
+  p.height='';p.hcm=null;
+  for(let i=0;i<8&&lines.length;i++){
+    const line=lines[rnd(lines.length)],r=line.match(/^(\d{2,3})\s*[~-]\s*(\d{2,3})$/);
+    let cm,t;
+    if(r){const lo=Math.min(+r[1],+r[2]),hi=Math.max(+r[1],+r[2]);cm=lo+rnd(hi-lo+1);t=cm+'cm';}
+    else{const m=line.match(/\d{3}/);cm=m?+m[0]:null;t=line;}
+    p.height=t;p.hcm=cm;
+    if(t!==not)break;
+  }
+}
+/* 몸무게: BMI 18.5~21.5 처럼 적힌 줄은 뽑힌 키에 맞춰 계산, 아니면 줄 그대로 */
+function setWeight(p,not){
+  const lines=poolOf('몸무게',p);
+  p.weight='';
+  for(let i=0;i<8&&lines.length;i++){
+    const line=lines[rnd(lines.length)],b=line.match(/^BMI\s*([\d.]+)\s*[~-]\s*([\d.]+)$/i);
+    let t=line;
+    if(b){
+      const lo=Math.min(+b[1],+b[2]),hi=Math.max(+b[1],+b[2]);
+      t=p.hcm?Math.round((lo+Math.random()*(hi-lo))*p.hcm*p.hcm/10000)+'kg':'';
+    }
+    p.weight=t;
+    if(t!==not)break;
+  }
+}
+const byHeight=p=>poolOf('몸무게',p).some(l=>/^BMI/i.test(l));
+function make(ch){
+  ch=ch||null;
+  const sexes=poolFor('성별',ch,'','');
+  const p={ch:ch,sex:sexes.indexOf(SEX.want)>=0?SEX.want:(sexes[0]||'')};
+  p.nat=pick(poolFor('국적',ch,'',p.sex));
+  setName(p);
+  const jobs=jobsOf(ch,p.nat,p.sex);
+  p.job=jobs.length?jobs[rnd(jobs.length)]:{text:''};
+  p.age=ageFor(p);
+  setHeight(p);setWeight(p);
+  FIELDS.forEach(f=>{if(f.pool)p[f.k]=pick(poolOf(f.pool,p));});
+  return p;
+}
+function show(p,k){
+  if(k==='name')return p.ko&&p.en?p.ko+' ('+p.en+')':(p.ko||p.en);
+  if(k==='sex')return p.sex;
+  if(k==='nat')return p.nat;
+  if(k==='age')return p.age;
+  if(k==='job')return worded(p.job.text,p.sex);
+  if(k==='height')return p.height;
+  if(k==='weight')return p.weight;
+  return worded(p[k],p.sex);
+}
+/* 한 칸만 다시 뽑는다. 따라 바뀌는 칸까지 돌려준다: 성별·국적 → 이름과 그 성별·국적 전용 줄을 쓰는 칸, 직업 → 나이, 키 → 몸무게 */
+function reroll(p,k){
+  const ch=p.ch;
+  if(k==='sex'||k==='nat'){
+    const was={nat:p.nat,sex:p.sex};
+    if(k==='sex'){
+      const others=poolFor('성별',ch,'','').filter(v=>v!==p.sex);
+      if(!others.length)return ['sex'];
+      p.sex=others[rnd(others.length)];keepSex(p.sex);
+    }else{
+      p.nat=pick(poolFor('국적',ch,'',p.sex),was.nat);
+      if(p.nat===was.nat)return ['nat'];
+    }
+    const differs=h=>poolFor(h,ch,was.nat,was.sex)!==poolOf(h,p);
+    setName(p);
+    if(jobsOf(ch,was.nat,was.sex)!==jobsOf(ch,p.nat,p.sex)){const jobs=jobsOf(ch,p.nat,p.sex);p.job=jobs.length?jobs[rnd(jobs.length)]:{text:''};p.age=ageFor(p);}
+    if(differs('키')||differs('몸무게')){setHeight(p);setWeight(p);}
+    FIELDS.forEach(f=>{if(f.pool&&differs(f.pool))p[f.k]=pick(poolOf(f.pool,p));});
+    /* 성별이 바뀌면 {아가씨/도련님} 같은 말도 바뀌니까 모든 줄을 다시 그린다 */
+    return FIELDS.map(f=>f.k);
+  }
+  if(k==='name'){setName(p,p);return ['name'];}
+  if(k==='age'){p.age=ageFor(p,p.age);return ['age'];}
+  if(k==='job'){
+    /* 같은 줄을 두 번 적어 무게를 준 직업(도일의 등급)도 다시 뽑으면 반드시 다른 글이 나오게, 글이 다른 것 중에서 고른다 */
+    const others=jobsOf(ch,p.nat,p.sex).filter(j=>j.text!==p.job.text);
+    if(others.length)p.job=others[rnd(others.length)];
+    if(p.job.lo!=null&&(+p.age<p.job.lo||+p.age>p.job.hi)){p.age=ageFor(p);return ['job','age'];}
+    return ['job'];
+  }
+  if(k==='height'){
+    setHeight(p,p.height);
+    if(byHeight(p)){setWeight(p);return ['height','weight'];}
+    return ['height'];
+  }
+  if(k==='weight'){setWeight(p,p.weight);return ['weight'];}
+  const f=FIELDS.find(x=>x.k===k);
+  if(f)p[k]=pick(poolOf(f.pool,p),p[k]);
+  return [k];
+}
+/* 직전 것과 한 줄도 안 겹치게 새로 뽑는다 (줄이 하나뿐인 칸은 그대로. 성별과 국적은 종류라서 겹쳐도 둔다) */
+function fresh(prev,ch){
+  const next=make(ch);
+  /* 두 번 훑는다: 직업을 다시 뽑으면 나이도 따라 바뀌어서, 먼저 지나간 나이가 다시 직전 것과 같아질 수 있다 */
+  if(prev)for(let pass=0;pass<2;pass++)FIELDS.forEach(f=>{
+    if(f.k!=='nat'&&f.k!=='sex'&&show(next,f.k)&&show(next,f.k)===show(prev,f.k))reroll(next,f.k);
+  });
+  return next;
+}
+function toText(p){return FIELDS.filter(f=>show(p,f.k)).map(f=>f.ko+': '+show(p,f.k)).join('\n');}
+
+/* ---------- 복사 ---------- */
+function flash(btn,msg){
+  if(!btn.dataset.t)btn.dataset.t=btn.textContent;
+  btn.textContent=msg;
+  clearTimeout(btn._t);
+  btn._t=setTimeout(()=>{btn.textContent=btn.dataset.t;},1300);
+}
+function manual(host,text){
+  let m=host.querySelector('.manual');
+  if(!m){
+    m=document.createElement('div');m.className='manual';
+    m.innerHTML='<p>복사가 막혔어요. 아래 글을 길게 눌러 직접 복사해 주세요.</p><textarea readonly rows="8" aria-label="페르소나 글"></textarea>';
+    host.appendChild(m);
+  }
+  m.hidden=false;
+  const ta=m.querySelector('textarea');ta.value=text;ta.focus();ta.select();
+}
+function hideManual(host){const m=host.querySelector('.manual');if(m)m.hidden=true;}
+async function copyText(text,btn){
+  let ok=false;
+  try{await navigator.clipboard.writeText(text);ok=true;}
+  catch(e){
+    try{
+      const ta=document.createElement('textarea');ta.value=text;ta.setAttribute('readonly','');
+      ta.style.cssText='position:fixed;left:0;top:0;opacity:0';
+      document.body.appendChild(ta);ta.select();ok=document.execCommand('copy');ta.remove();
+    }catch(e2){ok=false;}
+  }
+  if(ok){hideManual(foot);flash(btn,'복사됨');}
+  else manual(foot,text);
+  place();
+}
+
+/* ---------- 화면 ---------- */
+const wallEl=$('#wall'),slip=$('#slip'),rowsEl=$('#rows'),foot=$('#foot');
+const rowOf={},btnOf={};
+let cur=null,ctx=null,run=0;
+/* 라벨 얼굴: 이미지가 있으면 이미지, 없으면 이름만 적힌 빈칸 */
+function face(t){
+  if(HAVE[t.key]){
+    const im=document.createElement('img');
+    im.src='img/'+t.key+'.webp';im.alt=t.label+' 라벨';im.decoding='async';
+    im.style.aspectRatio=String(HAVE[t.key]);
+    return im;
+  }
+  const d=document.createElement('span');
+  d.className='ph';d.textContent=t.label;
+  return d;
+}
+/* 라벨 크기: 넓이가 서로 비슷하게. 너비(화면 너비의 %) = K × (가로÷세로)^P × DB에 적힌 크기.
+   (K=26.8, P=0.55) 긴 띠는 얇고 길게, 네모난 라벨은 작고 도톰하게 나온다. 줄은 DB의 - 표시에서 바뀌고, 넘치면 알아서 다음 줄로 간다 */
+const SIZE_K=26.8,SIZE_P=.55;
+const widthOf=t=>Math.min(100,SIZE_K*Math.pow(ratioOf(t),SIZE_P)*t.s);
+function buildWall(){
+  let row=null;
+  TAGS.forEach(t=>{
+    if(!row||t.br){row=document.createElement('div');row.className='wrow';wallEl.appendChild(row);}
+    const b=document.createElement('button');
+    b.type='button';b.className='lb';b.dataset.key=t.key;
+    b.style.setProperty('--w',widthOf(t).toFixed(2));
+    b.style.setProperty('--r',String(ratioOf(t)));
+    b.setAttribute('aria-label',(t.free?t.ko:t.ko||t.label)+' 페르소나 뽑기');
+    b.setAttribute('aria-expanded','false');
+    b.appendChild(face(t));
+    row.appendChild(b);btnOf[t.key]=b;
+  });
+  wallEl.appendChild(slip);
+}
+/* 맨 위 제작자 라벨: img/maker.webp가 있으면 그 이미지, 없으면 자리만 잡아 둔다. 페이지에서 제일 큰 라벨(캐릭터 라벨 넓이의 세 배쯤) */
+function buildMast(){
+  const m=$('#mast'),t={label:'제작자 라벨 자리',key:'maker',r:1.4,s:1.7};
+  m.style.setProperty('--w',widthOf(t).toFixed(2));
+  m.style.setProperty('--r',String(ratioOf(t)));
+  const f=face(t);
+  if(f.tagName==='IMG')f.alt='Strange Language. Personas made to measure';
+  m.appendChild(f);
+}
+function buildRows(){
+  FIELDS.forEach(f=>{
+    const b=document.createElement('button');
+    b.type='button';b.className='f'+(f.half?' half':'');b.dataset.k=f.k;b.title=f.k==='sex'?'성별 바꾸기':f.ko+'만 다시 뽑기';
+    b.innerHTML='<span class="k"></span><span class="v"></span>';
+    b.firstChild.textContent=f.tag;
+    rowsEl.appendChild(b);rowOf[f.k]=b;
+  });
+}
+function paint(k,animate){
+  const b=rowOf[k];if(!b)return;
+  const t=show(cur,k),v=b.querySelector('.v');
+  b.hidden=!t;
+  v.textContent=t;
+  if(animate&&!reduce){v.classList.remove('tick');void v.offsetWidth;v.classList.add('tick');}
+}
+/* 쪽지 자리: 누른 라벨 아랫변 조금 위에서 시작해 아래로 펼친다. 쪽지가 벽보다 길면 벽을 그만큼 늘려 페이지가 따라 길어지게 한다 */
+const TUCK=14;
+function place(){
+  if(!ctx)return;
+  const b=btnOf[ctx.key],top=b.offsetTop+b.offsetHeight-TUCK;
+  slip.style.top=top+'px';
+  wallEl.style.minHeight=(top+slip.offsetHeight)+'px';
+}
+/* 쪽지가 화면 밖으로 나가면 보이는 데까지만 내린다. 라벨은 화면 위쪽에 남긴다 */
+function reveal(){
+  const b=btnOf[ctx.key].getBoundingClientRect(),s=slip.getBoundingClientRect(),vh=window.innerHeight;
+  let dy=0;
+  if(s.bottom>vh-12)dy=Math.min(s.bottom-vh+12,b.top-12);
+  if(b.top<12)dy=b.top-12;
+  if(Math.abs(dy)>1)window.scrollBy({top:dy,behavior:reduce?'auto':'smooth'});
+}
+/* how: 'open' 한꺼번에 · 그 외엔 위에서부터 차례로 */
+/* 쪽지 아래 안내: 성별을 바꿀 수 있는 캐릭터에서만 성별 얘기를 덧붙인다 */
+const hintEl=$('#hint');
+function tell(){
+  if(!hintEl||!cur)return;
+  const other=poolFor('성별',cur.ch,'','').filter(v=>v!==cur.sex)[0];
+  hintEl.textContent='줄을 누르면 그 줄만 바뀌어요.'+(other?' 성별을 누르면 '+other+'로 바뀌어요.':'');
+}
+function newPersona(how){
+  cur=fresh(cur,ctx&&!ctx.free?ctx:null);const id=++run;
+  hideManual(foot);
+  FIELDS.forEach((f,i)=>{
+    if(reduce||how==='open'){paint(f.k,how==='open');return;}
+    setTimeout(()=>{if(id===run){paint(f.k,true);place();}},i*22);   /* 칸이 스무 개가 넘어도 반 초 안에 다 바뀌게 */
+  });
+  tell();place();
+}
+function openTag(t){
+  if(ctx)btnOf[ctx.key].classList.remove('on'),btnOf[ctx.key].setAttribute('aria-expanded','false');
+  ctx=t;cur=null;
+  btnOf[t.key].classList.add('on');btnOf[t.key].setAttribute('aria-expanded','true');
+  $('#who').textContent=t.free?t.ko:(t.ko||t.label)+(t.at?' · '+t.at:'');
+  slip.hidden=false;
+  newPersona('open');
+  reveal();
+}
+function closeTag(){
+  if(!ctx)return;
+  btnOf[ctx.key].classList.remove('on');btnOf[ctx.key].setAttribute('aria-expanded','false');
+  ctx=null;cur=null;run++;
+  slip.hidden=true;wallEl.style.minHeight='';
+}
+/* 주소 끝의 #키가 열린 라벨이다. 뒤로 가기를 누르면 쪽지가 닫힌다 */
+function route(){
+  const key=decodeURIComponent(location.hash.slice(1)).toLowerCase();
+  const t=TAGS.find(x=>x.key===key);
+  if(t){if(ctx!==t)openTag(t);}
+  else closeTag();
+}
+/* 라벨: 처음 누르면 쪽지가 열리고, 열린 라벨을 다시 누르면 전부 새로 뽑는다. 라벨도 쪽지도 아닌 데를 누르면 닫힌다 */
+document.addEventListener('click',e=>{
+  const b=e.target.closest('.lb');
+  if(b){
+    if(ctx&&ctx.key===b.dataset.key){newPersona();reveal();}
+    else location.hash=b.dataset.key;
+    return;
+  }
+  if(ctx&&!e.target.closest('.slip'))location.hash='';
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&ctx){const b=btnOf[ctx.key];location.hash='';b.focus({preventScroll:true});}});
+rowsEl.addEventListener('click',e=>{
+  const b=e.target.closest('button.f');if(!b||!cur)return;
+  run++;FIELDS.forEach(f=>paint(f.k,false));
+  hideManual(foot);
+  const was={};FIELDS.forEach(f=>{was[f.k]=show(cur,f.k);});
+  reroll(cur,b.dataset.k).forEach(k=>paint(k,k===b.dataset.k||show(cur,k)!==was[k]));
+  tell();place();
+});
+$('#copy').addEventListener('click',e=>{if(cur)copyText(toText(cur),e.currentTarget);});
+$('#close').addEventListener('click',()=>{if(ctx){const b=btnOf[ctx.key];location.hash='';b.focus({preventScroll:true});}});
+window.addEventListener('resize',place);
+
+buildMast();buildWall();buildRows();
+window.addEventListener('hashchange',route);route();
+})();
+</script>
+</body>
+</html>
